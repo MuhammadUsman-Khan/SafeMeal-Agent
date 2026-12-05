@@ -38,7 +38,7 @@ def fake_client(monkeypatch, *outcomes):
 
     client = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)))
     monkeypatch.setattr(gemini, "_get_client", lambda: client)
-    settings = SimpleNamespace(gemini_api_key="k", gemini_model="gemini-3.8-flash")
+    settings = SimpleNamespace(gemini_api_key="k", gemini_model="gemini-3.5-flash-lite")
     monkeypatch.setattr(gemini, "get_settings", lambda: settings)
     return calls
 

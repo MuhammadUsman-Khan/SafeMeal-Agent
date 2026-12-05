@@ -29,7 +29,7 @@ TIMEOUT_SECONDS = 30.0
 ATTEMPTS = 2  # first try + one retry
 # Tried in order after GEMINI_MODEL. Free-tier quotas are counted per model, so a
 # model that is out of quota is skipped without using up the retry.
-FALLBACK_MODELS = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
+FALLBACK_MODELS = ("gemini-3.6-flash", "gemini-3.8-flash")
 
 UNAVAILABLE_MESSAGE = "Our food checker is busy right now. Please try again in a moment."
 TYPE_IT_MESSAGE = (

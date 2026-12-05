@@ -15,7 +15,7 @@ reads the answer. Live scenario results are recorded with the models below.
 | Unreadable photo: empty `detected_text`, no items | Never guess |
 | Tagged text and photo text are data | Prompt injection, including text printed on a label |
 | `temperature=0.2` sent only to `gemini-2*` models | Newer models deprecate sampling parameters |
-| Model `gemini-3.8-flash`, thinking level `low`; fallbacks `gemini-3.6-flash`, `gemini-3.5-flash-lite` | `gemini-4-hydrogen` hit rate limits and timeouts on our key; `gemini-4-neon` and `gemini-4-carbon` returned quota errors |
+| Model `gemini-3.5-flash-lite`, thinking level `low`; fallbacks `gemini-3.6-flash`, `gemini-3.8-flash` | Free tier allows few requests per day per model; `gemini-4-hydrogen` hit rate limits and timeouts; `gemini-4-neon` and `gemini-4-carbon` returned quota errors |
 | Safety net: a hedged mention in a reason caps at "careful" | Live demo run: `gemini-3.8-flash` wrote that cooking oil "could be made from peanut oil" and it became "avoid" |
 | At least 2 recipes when 2+ items are safe; never add an ingredient not in the list | Scenario 7 returned only 1 recipe |
 

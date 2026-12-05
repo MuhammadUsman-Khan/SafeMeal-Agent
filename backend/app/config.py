@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     db_path: str = str(BACKEND_DIR / "safemeal.db")
     cors_origins: str = "http://localhost:5173"
     frontend_dist: str = str(REPO_DIR / "frontend" / "dist")
