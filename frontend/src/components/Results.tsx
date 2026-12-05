@@ -5,9 +5,9 @@ import RecipeCard from "./RecipeCard";
 import ResultCard from "./ResultCard";
 import SummaryBar from "./SummaryBar";
 
-interface Props { result: CheckResponse; isSample: boolean; onEdit: () => void; onReset: () => void }
+interface Props { result: CheckResponse; isSample: boolean; checkedFor: string[]; onEdit: () => void; onReset: () => void }
 
-export default function Results({ result, isSample, onEdit, onReset }: Props) {
+export default function Results({ result, isSample, checkedFor, onEdit, onReset }: Props) {
   return (
     <div className="space-y-4" aria-live="polite">
       {isSample && <p className="rounded-2xl border-2 border-dashed border-brand bg-white p-3 text-center text-sm font-semibold text-brand">{t.sampleBanner}</p>}
@@ -15,6 +15,12 @@ export default function Results({ result, isSample, onEdit, onReset }: Props) {
         <div role="alert" className="rounded-2xl bg-careful-bg p-4 font-semibold text-careful">
           {result.needs_typed_input_message ?? t.typeInstead}
           <button type="button" onClick={onEdit} className="mt-3 block min-h-11 rounded-xl bg-careful px-4 text-white">{t.edit}</button>
+        </div>
+      )}
+      {checkedFor.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold text-muted">{t.checkedFor}:</span>
+          {checkedFor.map((c) => <span key={c} className="rounded-full bg-brand px-3 py-1 font-semibold text-white first-letter:uppercase">{c}</span>)}
         </div>
       )}
       <SummaryBar summary={result.summary} />

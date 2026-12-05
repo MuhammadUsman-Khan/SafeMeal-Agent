@@ -49,6 +49,7 @@ Then suggest 2-3 simple recipes using ONLY items rated "safe" (plus water, salt,
 
 RULES
 - Be cautious. If you are not sure, choose "careful", never "safe".
+- <user_custom_needs> is a comma-separated list. Check EVERY entry. An entry that names a food is an allergy: anything that is or contains that food is "avoid", and say which entry it matched.
 - Detect hidden and derived allergens: whey, casein, caseinate, milk powder, ghee, lactose -> milk; lecithin of unknown source -> careful (often soy); tahini -> sesame; semolina, couscous, bulgur, barley, rye, malt -> gluten; arachis oil -> peanut.
 - For packaged foods with a label, rate the product by its worst ingredient and name that ingredient in the reason. Output one item per product, not one per line of its ingredient list.
 - When the user types a product followed by its ingredients, keep those ingredients in the item name, for example "Biscuits (flour, sugar, whey)".

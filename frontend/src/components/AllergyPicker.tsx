@@ -1,5 +1,4 @@
 import { Bean, Check, Egg, Fish, Milk, Nut, Shell, Sprout, TreeDeciduous, Wheat, type LucideIcon } from "lucide-react";
-import { t } from "../strings";
 import type { Allergen } from "../types";
 
 const icons: Record<string, LucideIcon> = {
@@ -11,11 +10,9 @@ interface Props {
   allergens: Allergen[];
   selected: string[];
   onToggle: (key: string) => void;
-  customNeeds: string;
-  onCustomNeeds: (value: string) => void;
 }
 
-export default function AllergyPicker({ allergens, selected, onToggle, customNeeds, onCustomNeeds }: Props) {
+export default function AllergyPicker({ allergens, selected, onToggle }: Props) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
@@ -32,12 +29,6 @@ export default function AllergyPicker({ allergens, selected, onToggle, customNee
           );
         })}
       </div>
-      <label className="mt-3 block text-sm font-semibold text-muted">
-        {t.otherNeed}
-        <input value={customNeeds} maxLength={200} placeholder={t.otherPlaceholder}
-          onChange={(e) => onCustomNeeds(e.target.value)}
-          className="mt-1 min-h-11 w-full rounded-xl border-2 border-stone-200 px-3 text-base font-normal text-ink focus:border-brand" />
-      </label>
     </>
   );
 }

@@ -14,6 +14,8 @@ venv/
 # node
 node_modules/
 frontend/dist/
+backend/static/
+.fastapicloud/
 
 # os / editors
 .DS_Store

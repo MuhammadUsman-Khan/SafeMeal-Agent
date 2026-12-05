@@ -10,6 +10,7 @@ from app.errors import APIError
 from app.models import Allergen, AllergenTerm
 from app.schemas import CheckResponse, Summary, TermRule
 from app.services.ai_loader import AIServiceError, analyze_food, apply_safety_net
+from app.services.custom_needs import build_rules, flag_possible_matches, parse_keywords
 from app.services.stats import record_check
 
 log = logging.getLogger("safemeal.check")
@@ -53,6 +54,10 @@ async def _read_photos(photos: list[UploadFile]) -> list[tuple[bytes, str]]:
 
 def _finalize(result: CheckResponse) -> CheckResponse:
     """Guarantee the contract: summary matches items, items sorted avoid → careful → safe."""
+    for it in result.items:
+        # The AI's "nothing found" sentence is wrong once the safety net raises an item.
+        if it.rating != "safe":
+            it.reason = it.reason.replace("None of your listed allergens.", "").strip()
     result.items.sort(key=lambda it: _ORDER[it.rating])
     result.summary = Summary(
         avoid=sum(it.rating == "avoid" for it in result.items),
@@ -82,8 +87,12 @@ async def check(
             422, "EMPTY_INPUT", "Please type your ingredients or add a photo of the label."
         )
 
+    # Typed allergies are enforced by the safety net too, not only by the AI.
+    keywords = parse_keywords(custom)
+    typed_keys, typed_rules = build_rules(keywords)
+
     # Only known allergen keys are used; unknown keys are ignored.
-    requested = {k.strip() for k in allergens if k.strip()}
+    requested = {k.strip() for k in allergens if k.strip()} | set(typed_keys)
     known = (
         session.exec(select(Allergen).where(Allergen.key.in_(requested))).all()
         if requested
@@ -93,7 +102,7 @@ async def check(
     labels = [a.label for a in sorted(known, key=lambda a: a.sort_order)]
 
     try:
-        result = await analyze_food(labels, custom, text, photo_parts)
+        result = await analyze_food(labels, ", ".join(keywords) or None, text, photo_parts)
     except AIServiceError as e:
         log.warning("AI service error: %s", getattr(e, "code", "AI_ERROR"))
         raise APIError(
@@ -114,7 +123,11 @@ async def check(
             else []
         )
     ]
-    result, overrides = apply_safety_net(result, keys, rules)
+    possible = flag_possible_matches(result.items, typed_rules)
+    result, overrides = apply_safety_net(
+        result, keys + [r.allergen_key for r in typed_rules], rules + typed_rules
+    )
+    overrides += possible
 
     result = _finalize(result)
     result.latency_ms = int((time.perf_counter() - started) * 1000)

@@ -5,10 +5,12 @@ import { checkFood, getAllergens, getDemo } from "../api/client";
 import AllergyPicker from "../components/AllergyPicker";
 import ErrorBanner from "../components/ErrorBanner";
 import IngredientInput from "../components/IngredientInput";
+import KeywordInput from "../components/KeywordInput";
 import LoadingState from "../components/LoadingState";
 import PhotoUploader, { MAX_PHOTOS, type Photo } from "../components/PhotoUploader";
 import Results from "../components/Results";
 import Step from "../components/Step";
+import { mergeKeywords } from "../lib/keywords";
 import { t } from "../strings";
 import type { Allergen, CheckResponse } from "../types";
 
@@ -29,7 +31,8 @@ export default function CheckPage() {
   const wantsDemo = params.get("demo") === "1";
   const [allergens, setAllergens] = useState<Allergen[]>(FALLBACK);
   const [selected, setSelected] = useState<string[]>([]);
-  const [customNeeds, setCustomNeeds] = useState("");
+  const [keywords, setKeywords] = useState<string[]>([]);
+  const [draft, setDraft] = useState("");
   const [ingredients, setIngredients] = useState("");
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [view, setView] = useState<View>({ name: "input" });
@@ -62,10 +65,14 @@ export default function CheckPage() {
 
   async function submit() {
     if (!hasInput) return;
+    // A word still in the box counts too: never silently drop an allergy.
+    const allKeywords = mergeKeywords(keywords, draft);
+    setKeywords(allKeywords);
+    setDraft("");
     const id = ++run.current;
     setView({ name: "loading" });
     try {
-      const result = await checkFood({ allergens: selected, customNeeds, ingredients, photos: photos.map((p) => p.blob) });
+      const result = await checkFood({ allergens: selected, customNeeds: allKeywords.join(", "), ingredients, photos: photos.map((p) => p.blob) });
       if (id !== run.current) return;
       setFailures(0);
       if (result.needs_typed_input && result.items.length === 0) {
@@ -84,22 +91,24 @@ export default function CheckPage() {
     if (wantsDemo) setParams({}, { replace: true });
     if (reset) {
       photos.forEach((p) => URL.revokeObjectURL(p.url));
-      setSelected([]); setCustomNeeds(""); setIngredients(""); setPhotos([]);
+      setSelected([]); setKeywords([]); setDraft(""); setIngredients(""); setPhotos([]);
     } else focusText.current = true;
     setView({ name: "input" });
   }
 
   if (view.name === "loading") return <LoadingState />;
   if (view.name === "results")
-    return <Results result={view.result} isSample={view.isSample} onEdit={() => leaveResults(false)} onReset={() => leaveResults(true)} />;
+    return <Results result={view.result} isSample={view.isSample}
+      checkedFor={view.isSample ? [] : [...allergens.filter((a) => selected.includes(a.key)).map((a) => a.label), ...keywords]} onEdit={() => leaveResults(false)} onReset={() => leaveResults(true)} />;
 
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       {view.error && <ErrorBanner message={view.error} onRetry={hasInput ? () => void submit() : undefined}
         onSample={failures >= 2 ? () => void showSample() : undefined} />}
       <Step number={1} title={t.step1}>
-        <AllergyPicker allergens={allergens} selected={selected} customNeeds={customNeeds} onCustomNeeds={setCustomNeeds}
+        <AllergyPicker allergens={allergens} selected={selected}
           onToggle={(key) => setSelected((s) => (s.includes(key) ? s.filter((k) => k !== key) : [...s, key]))} />
+        <KeywordInput keywords={keywords} draft={draft} onKeywords={setKeywords} onDraft={setDraft} />
       </Step>
       <Step number={2} title={t.step2}>
         {view.notice && <p role="alert" className="mb-3 rounded-xl bg-careful-bg p-3 font-semibold text-careful">{view.notice}</p>}

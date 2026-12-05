@@ -1,0 +1,10 @@
+# upload the built frontend even though git ignores it
+!static/
+
+# never upload secrets or local files
+.env
+.venv/
+*.db
+__pycache__/
+tests/
+scripts/
