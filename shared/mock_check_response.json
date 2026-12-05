@@ -1,0 +1,110 @@
+{
+  "summary": { "avoid": 2, "careful": 1, "safe": 4 },
+  "items": [
+    {
+      "name": "Peanut butter",
+      "rating": "avoid",
+      "reason": "Made from peanuts, which you listed as an allergy.",
+      "explanation": "A thick spread made from ground roasted peanuts.",
+      "matched_allergens": ["peanut"],
+      "source": "photo",
+      "safety_net_override": false
+    },
+    {
+      "name": "Biscuits",
+      "rating": "avoid",
+      "reason": "The label lists milk powder, which can upset lactose intolerance. Milk powder is dried milk.",
+      "explanation": "Sweet baked snacks made from flour, sugar and fat.",
+      "matched_allergens": ["milk"],
+      "source": "photo",
+      "safety_net_override": true
+    },
+    {
+      "name": "Soy lecithin",
+      "rating": "careful",
+      "reason": "Lecithin is often made from soy. Check the package if soy affects you.",
+      "explanation": "An additive that helps ingredients mix smoothly.",
+      "matched_allergens": [],
+      "source": "photo",
+      "safety_net_override": false
+    },
+    {
+      "name": "Rice",
+      "rating": "safe",
+      "reason": "Plain grain with none of your listed allergens.",
+      "explanation": "A staple grain that is boiled or steamed.",
+      "matched_allergens": [],
+      "source": "typed",
+      "safety_net_override": false
+    },
+    {
+      "name": "Lentils",
+      "rating": "safe",
+      "reason": "Plain legume with none of your listed allergens.",
+      "explanation": "Small dried seeds that cook soft and are high in protein.",
+      "matched_allergens": [],
+      "source": "typed",
+      "safety_net_override": false
+    },
+    {
+      "name": "Canned tuna",
+      "rating": "safe",
+      "reason": "Fish only. Check the can for added ingredients.",
+      "explanation": "Cooked tuna fish preserved in a can with water or oil.",
+      "matched_allergens": [],
+      "source": "typed",
+      "safety_net_override": false
+    },
+    {
+      "name": "Cooking oil",
+      "rating": "safe",
+      "reason": "Plain oil. Check the label for added ingredients.",
+      "explanation": "Vegetable oil used for frying and cooking.",
+      "matched_allergens": [],
+      "source": "typed",
+      "safety_net_override": false
+    }
+  ],
+  "photo_readouts": [
+    {
+      "photo_index": 1,
+      "readable": true,
+      "detected_text": "Peanut butter. Ingredients: roasted peanuts, salt."
+    },
+    {
+      "photo_index": 2,
+      "readable": true,
+      "detected_text": "Ingredients: wheat flour, sugar, vegetable oil, milk powder, soy lecithin, salt."
+    }
+  ],
+  "needs_typed_input": false,
+  "needs_typed_input_message": null,
+  "recipes": [
+    {
+      "title": "Lentil & Rice Bowl",
+      "uses": ["Rice", "Lentils", "Cooking oil"],
+      "time_minutes": 30,
+      "steps": [
+        "Rinse 1 cup of lentils and 1 cup of rice.",
+        "Boil the lentils in 3 cups of water for 15 minutes.",
+        "Add the rice and 1 more cup of water. Cook for 15 minutes until soft.",
+        "Heat 1 spoon of oil and pour it over the bowl.",
+        "Add salt and pepper to taste and serve warm."
+      ]
+    },
+    {
+      "title": "Tuna Rice",
+      "uses": ["Rice", "Canned tuna", "Cooking oil"],
+      "time_minutes": 20,
+      "steps": [
+        "Cook 1 cup of rice in 2 cups of water for 15 minutes.",
+        "Drain the canned tuna.",
+        "Heat 1 spoon of oil in a pan and warm the tuna for 2 minutes.",
+        "Mix the tuna into the rice.",
+        "Add salt and pepper and serve."
+      ]
+    }
+  ],
+  "general_note": "Always check the package label for allergen and cross-contamination warnings. SafeMeal gives guidance, not medical advice.",
+  "latency_ms": 0
+}
