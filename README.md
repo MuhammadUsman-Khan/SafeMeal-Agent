@@ -197,7 +197,7 @@ flowchart LR
 
 ## 🛠️ Getting started
 
-> Setup instructions will be added as the code lands. Planned commands:
+Needs Python 3.12+, Node 20+ and a Gemini API key from [AI Studio](https://aistudio.google.com).
 
 ```bash
 # backend
@@ -211,6 +211,9 @@ uvicorn app.main:app --reload --port 8000
 cd frontend
 npm install
 npm run dev                 # http://localhost:5173
+
+# single-URL mode: build, then restart the backend and open http://localhost:8000
+npm run build
 ```
 
 ---
