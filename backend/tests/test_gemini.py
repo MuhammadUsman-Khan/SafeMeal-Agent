@@ -38,6 +38,8 @@ def fake_client(monkeypatch, *outcomes):
 
     client = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)))
     monkeypatch.setattr(gemini, "_get_client", lambda: client)
+    settings = SimpleNamespace(gemini_api_key="k", gemini_model="gemini-3.8-flash")
+    monkeypatch.setattr(gemini, "get_settings", lambda: settings)
     return calls
 
 
@@ -50,6 +52,29 @@ def test_valid_answer(monkeypatch):
     result = analyze()
     assert result.items[0].name == "Rice" and not result.items[0].safety_net_override
     assert len(calls) == 1
+
+
+def test_retry_uses_the_fallback_model(monkeypatch):
+    calls = fake_client(monkeypatch, RuntimeError("busy"), answer())
+    analyze()
+    assert calls[1]["model"] == gemini.FALLBACK_MODELS[0] != calls[0]["model"]
+
+
+def quota_error():
+    return gemini.errors.ClientError(429, {"error": {"message": "quota"}})
+
+
+def test_out_of_quota_models_do_not_use_up_the_retry(monkeypatch):
+    calls = fake_client(monkeypatch, quota_error(), RuntimeError("busy"), answer())
+    assert analyze().items
+    assert len(calls) == 3
+
+
+def test_all_models_out_of_quota(monkeypatch):
+    calls = fake_client(monkeypatch, quota_error(), quota_error(), quota_error())
+    with pytest.raises(gemini.AIServiceError):
+        analyze()
+    assert len(calls) == 3
 
 
 def test_user_text_cannot_close_the_tags(monkeypatch):

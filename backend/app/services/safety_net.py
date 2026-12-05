@@ -11,6 +11,9 @@ Two kinds of text are skipped so that obviously fine foods are not flagged:
     milk, "rice flour" for gluten);
   * negated mentions in the AI's *reason* only ("contains no wheat"). Names and
     label text are never read as negations.
+
+A guess in the reason ("could be made from peanut oil") raises an item to
+"careful" at most: it is a doubt, not a listed ingredient.
 """
 
 import re
@@ -20,6 +23,11 @@ from app.schemas import CheckResponse, Item, PhotoReadout, Recipe, Summary, Term
 
 _RANK = {"safe": 0, "careful": 1, "avoid": 2}
 _STAPLES = {"water", "salt", "pepper", "black pepper", "salt and pepper"}
+
+_HEDGE = re.compile(
+    r"\b(?:may|might|could|some|sometimes|check|checked|if|unless|possibly|possible|"
+    r"unknown|unsure|not sure|not specified)\b"
+)
 
 # Phrases removed before matching the terms of one allergen. Keep this list short
 # and unambiguous: every entry is something the safety net will NOT flag.
@@ -61,10 +69,13 @@ def _mask(text: str, allergen_key: str) -> str:
     return text
 
 
-def _strip_negations(reason: str, terms: list[str]) -> str:
-    """Normalise the reason clause by clause and drop "no X" / "X free" mentions."""
+def _read_reason(reason: str, terms: list[str]) -> tuple[str, str]:
+    """Normalise the reason clause by clause and drop "no X" / "X free" mentions.
+
+    Returns (definite clauses, hedged clauses).
+    """
     if not terms:
-        return _normalise(reason)
+        return "", ""
     longest_first = sorted(set(terms), key=len, reverse=True)
     any_term = "(?:" + "|".join(_pattern(t) for t in longest_first) + ")"
     negator = (
@@ -73,13 +84,13 @@ def _strip_negations(reason: str, terms: list[str]) -> str:
     )
     listed = rf"(?:any |added )?{any_term}(?:(?: {any_term})* (?:or|nor) {any_term})?"
 
-    clauses = []
+    definite, hedged = [], []
     for clause in re.split(r"[.;:!?]|\bbut\b", reason, flags=re.IGNORECASE):
         text = _normalise(clause)
         text = re.sub(rf"{negator} {listed}", " | ", text)
         text = re.sub(rf"{any_term} free\b", " | ", text)
-        clauses.append(text)
-    return " | ".join(clauses)
+        (hedged if _HEDGE.search(text) else definite).append(text)
+    return " | ".join(definite), " | ".join(hedged)
 
 
 def _hits(texts: list[str], rules: list[TermRule]) -> list[TermRule]:
@@ -214,13 +225,11 @@ def apply_safety_net(
 
     item_texts: list[list[str]] = []
     for i, item in enumerate(result.items):
-        texts = [
-            _normalise(item.name),
-            _strip_negations(item.reason, all_terms),
-            *owned.get(i, []),
-        ]
-        item_texts.append(texts)
-        if _upgrade(item, _hits(texts, rules)):
+        definite, hedged = _read_reason(item.reason, all_terms)
+        texts = [_normalise(item.name), definite, *owned.get(i, [])]
+        item_texts.append([*texts, hedged])
+        doubts = [h.model_copy(update={"severity": "careful"}) for h in _hits([hedged], rules)]
+        if _upgrade(item, _hits(texts, rules) + doubts):
             overridden.add(i)
 
     # A label we could not tie to one product mentions an allergen that no

@@ -115,6 +115,24 @@ def test_positive_mention_in_reason_still_counts():
     assert result.items[0].matched_allergens == ["milk"]
 
 
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "The label should be checked to make sure it is not made from peanut oil.",
+        "Some cooking oils include peanut oil.",
+        "The source is not specified and could be made from peanut oil.",
+    ],
+)
+def test_a_guess_in_the_reason_means_careful_not_avoid(reason):
+    result, _ = run([item("Cooking oil", reason=reason)], ["peanut"])
+    assert result.items[0].rating == "careful"
+
+
+def test_a_hedged_reason_does_not_soften_the_name():
+    result, _ = run([item("Peanut oil", reason="Could be a problem.")], ["peanut"])
+    assert result.items[0].rating == "avoid"
+
+
 def test_item_name_is_never_treated_as_negated():
     result, _ = run([item("No milk cookies")], ["milk"])
     assert result.items[0].rating == "avoid"

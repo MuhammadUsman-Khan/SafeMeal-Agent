@@ -27,6 +27,9 @@ log = logging.getLogger("safemeal.gemini")
 
 TIMEOUT_SECONDS = 30.0
 ATTEMPTS = 2  # first try + one retry
+# Tried in order after GEMINI_MODEL. Free-tier quotas are counted per model, so a
+# model that is out of quota is skipped without using up the retry.
+FALLBACK_MODELS = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
 
 UNAVAILABLE_MESSAGE = "Our food checker is busy right now. Please try again in a moment."
 TYPE_IT_MESSAGE = (
@@ -42,7 +45,7 @@ For every ingredient the user typed and every food item or ingredient visible in
 1. Rate it for THIS user's allergies and dietary needs: "avoid", "careful" or "safe".
 2. Give a one-sentence reason in plain, simple English (reading level: age 10).
 3. Give a one-sentence plain explanation of what the item is, for people who have never seen it.
-Then suggest 2-3 simple recipes using ONLY items rated "safe" (plus water, salt, pepper). Each recipe has at most 6 short steps and lists exactly which items it uses in "uses", using the item names you output.
+Then suggest 2-3 simple recipes using ONLY items rated "safe" (plus water, salt, pepper). Give at least 2 recipes whenever 2 or more items are safe. Never add an ingredient that is not one of the items, not even oil or milk. Each recipe has at most 6 short steps and lists exactly which items it uses in "uses", using the item names you output.
 
 RULES
 - Be cautious. If you are not sure, choose "careful", never "safe".
@@ -123,8 +126,10 @@ def _build_config(model: str) -> types.GenerateContentConfig:
         "response_mime_type": "application/json",
         "response_schema": GeminiResult,
     }
-    if model.startswith("gemini-2"):  # Gemini 3 deprecates sampling parameters
+    if model.startswith("gemini-2"):  # newer models deprecate sampling parameters
         options["temperature"] = 0.2
+    else:  # their default thinking is too slow for our timeout
+        options["thinking_config"] = types.ThinkingConfig(thinking_level="low")
     return types.GenerateContentConfig(**options)
 
 
@@ -193,28 +198,37 @@ async def analyze_food(
     ingredients: str | None,
     photos: list[tuple[bytes, str]],
 ) -> CheckResponse:
-    """Ask Gemini once, retry once, and return only validated data."""
+    """Ask Gemini, retry once on another model, and return only validated data."""
     client = _get_client()
-    model = get_settings().gemini_model
+    primary = get_settings().gemini_model
+    models = [primary, *(m for m in FALLBACK_MODELS if m != primary)]
 
     contents: list = [_build_user_text(allergen_labels, custom_needs, ingredients, len(photos))]
     contents += [types.Part.from_bytes(data=data, mime_type=mime) for data, mime in photos]
-    config = _build_config(model)
 
-    for attempt in range(1, ATTEMPTS + 1):
+    failures = 0
+    for model in models:
         try:
             response = await asyncio.wait_for(
-                client.aio.models.generate_content(model=model, contents=contents, config=config),
+                client.aio.models.generate_content(
+                    model=model, contents=contents, config=_build_config(model)
+                ),
                 timeout=TIMEOUT_SECONDS,
             )
             parsed = GeminiResult.model_validate_json(response.text or "")
             _check_answer(parsed, bool((ingredients or "").strip()), bool(photos))
             return _postprocess(parsed, ingredients, len(photos))
         except errors.ClientError as e:
-            log.warning("Gemini attempt %d rejected: HTTP %s", attempt, e.code)
-            if e.code not in (408, 429):  # bad key / model / request: retrying cannot help
+            log.warning("Gemini model %s rejected the request: HTTP %s", model, e.code)
+            if e.code in (404, 429):  # unknown model or out of quota: try the next one
+                continue
+            if e.code != 408:  # bad key or request: retrying cannot help
                 break
+            failures += 1
         except Exception as e:  # timeout, network, server error, invalid output
-            log.warning("Gemini attempt %d failed: %s", attempt, type(e).__name__)
+            log.warning("Gemini model %s failed: %s", model, type(e).__name__)
+            failures += 1
+        if failures >= ATTEMPTS:
+            break
 
     raise AIServiceError("AI_UNAVAILABLE", UNAVAILABLE_MESSAGE) from None
